@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quiz de Aniversário</title>
+<meta name="claude:search" content="Quiz de aniversário em português, parecido com o Quiz sobre mim do Quizur. Escolha entre 48 perguntas prontas sobre você, incluindo festa, bolo e presentes, e gere um código curto. Os amigos respondem, veem a porcentagem de acerto e entram num ranking. Visual colorido com confete, modo claro e escuro.">
+<style>
+:root{--bg:#fff6ee;--card:#fff;--ink:#2b1d3a;--mut:#7d6b8a;--pri:#ff6b35;--pri2:#e83e8c;--ok:#14a46a;--bad:#e5484d;--line:#f1dccb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1226;--card:#2a1c38;--ink:#fff1e6;--mut:#c0a9cf;--line:#473058;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1226;--card:#2a1c38;--ink:#fff1e6;--mut:#c0a9cf;--line:#473058;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+.cover{text-align:center;border-radius:22px;padding:26px 16px;margin-bottom:14px;color:#fff;background:linear-gradient(135deg,var(--pri),var(--pri2))}
+.cover h1{margin:6px 0 0;font-size:1.7rem;line-height:1.2}.cover p{margin:6px 0 0;opacity:.95}
+.cover .em{font-size:3rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;margin-bottom:8px;background:linear-gradient(90deg,var(--pri),var(--pri2));color:#fff;font-weight:700}
+.btn.g{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+label{display:block;font-size:.8rem;color:var(--mut);margin:4px 0}
+input[type=text],textarea{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+textarea{min-height:90px;word-break:break-all;resize:vertical}
+.gh{font-weight:800;font-size:1.05rem;margin:18px 2px 8px}
+.qn{font-weight:700;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}
+.sticky{position:sticky;bottom:0;background:var(--bg);padding:8px 0}
+.hud{display:flex;justify-content:space-between;color:var(--mut);font-weight:600;margin-bottom:6px}
+.bar{height:8px;border-radius:5px;background:var(--line);overflow:hidden;margin-bottom:12px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pri),var(--pri2));transition:width .3s}
+.q{font-size:1.25rem;font-weight:700;margin:4px 0 12px}
+.opt{display:block;width:100%;text-align:left;padding:13px;margin-bottom:8px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
+.opt:hover:not(:disabled){border-color:var(--pri)}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 20%,var(--card))}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 20%,var(--card))}
+.opt:disabled{cursor:default}.opt:disabled:not(.ok):not(.bad){opacity:.5}
+.big{font-size:3.4rem;font-weight:800;text-align:center;margin:0}
+.sub{text-align:center;color:var(--mut);margin:4px 0 12px}
+.err{color:var(--bad);font-size:.88rem;min-height:1.2em;margin:4px 0}
+.rk{display:flex;gap:8px;padding:7px 0;border-top:1px solid var(--line)}.rk b{width:26px}.rk span{flex:1;overflow-wrap:anywhere}.rk.me{color:var(--pri);font-weight:700}
+.miss{border-top:1px solid var(--line);padding:8px 0;font-size:.92rem}.miss small{color:var(--mut)}
+.back{background:none;border:0;color:var(--mut);padding:4px 0;margin-bottom:6px}
+.hidden{display:none}
+.cf{position:fixed;top:-30px;font-size:1.5rem;pointer-events:none;animation:fall 2.6s linear forwards;z-index:9}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.cf{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="home">
+<div class="cover"><div class="em">🎂</div><h1>Quiz de Aniversário</h1><p>Quanto seus amigos realmente conhecem o(a) aniversariante?</p></div>
+<button class="btn" data-go="create">✍️ Criar o meu quiz</button>
+<button class="btn g" data-go="enter">🎮 Jogar o quiz de um amigo</button>
+</section>
+
+<section id="create" class="hidden">
+<button class="back" data-go="home">← Voltar</button>
+<div class="card"><label for="cn">Seu nome</label><input type="text" id="cn" maxlength="30" placeholder="Ex.: José"></div>
+<p class="sub" style="text-align:left">Toque na resposta que é verdadeira para você (toque de novo para desmarcar). Só as perguntas respondidas entram no quiz, mínimo 5.</p>
+<div id="tl"></div>
+<div class="sticky"><div class="err" id="cerr"></div><button class="btn" id="gen">Gerar código (<span id="cnt">0</span> perguntas)</button></div>
+<div id="out" class="card hidden"><label for="code">Envie este código para seus amigos</label><textarea id="code" readonly></textarea>
+<button class="btn" id="cpy" style="margin-top:8px">Copiar código</button>
+<button class="btn g" id="test">Testar o meu quiz</button></div>
+</section>
+
+<section id="enter" class="hidden">
+<button class="back" data-go="home">← Voltar</button>
+<div class="card"><label for="pin">Cole o código que você recebeu</label><textarea id="pin" placeholder="QS2:..."></textarea><div class="err" id="eerr"></div><button class="btn" id="go">Continuar</button></div>
+</section>
+
+<section id="ready" class="hidden">
+<div class="cover"><div class="em">🎉</div><h1 id="rtitle"></h1><p id="rsub"></p></div>
+<div class="card"><label for="pn">Seu nome (para o ranking)</label><input type="text" id="pn" maxlength="30" placeholder="Seu nome"><div class="err" id="perr"></div></div>
+<button class="btn" id="start">Começar</button>
+</section>
+
+<section id="game" class="hidden">
+<div class="hud"><span id="gn"></span><span id="gp"></span></div>
+<div class="bar"><i id="gb" style="width:0"></i></div>
+<div class="card"><p class="q" id="gq"></p><div id="go2"></div></div>
+</section>
+
+<section id="res" class="hidden">
+<div class="card"><p class="sub" id="rt"></p><p class="big" id="rp"></p><p class="sub" id="rk"></p></div>
+<div class="card"><b>🏆 Ranking neste aparelho</b><div id="rank"></div></div>
+<div class="card" id="mbox"></div>
+<button class="btn" id="again">Jogar de novo</button>
+<button class="btn g" id="share">Copiar resultado</button>
+<button class="btn g" data-go="home">Início</button>
+</section>
+</div>
+
+<script>
+const $=i=>document.getElementById(i);
+const SC=["home","create","enter","ready","game","res"];
+const show=id=>{SC.forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const enc=s=>{let r="";new TextEncoder().encode(s).forEach(x=>r+=String.fromCharCode(x));return btoa(r)};
+const dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
+const hash=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(36)};
+
+/* "@" = nome do aniversariante. Ordem fixa: os códigos dependem dos índices. */
+const T=[
+["Qual é a cor favorita de @?","Azul|Vermelho|Preto|Verde"],
+["Qual é a comida favorita de @?","Pizza|Churrasco|Massa|Hambúrguer"],
+["O que @ mais pede para beber?","Refrigerante|Suco|Café|Água"],
+["Qual lugar @ prefere?","Praia|Montanha|Campo|Cidade grande"],
+["Que estilo de música @ mais ouve?","Sertanejo|Funk|Rock|Pop"],
+["@ é mais…","Matutino|Noturno|Depende do dia|Vive cansado(a)"],
+["Qual é o maior medo de @?","Altura|Insetos|Escuro|Ficar sozinho(a)"],
+["Qual é o animal favorito de @?","Cachorro|Gato|Cavalo|Leão"],
+["Qual é o esporte favorito de @?","Futebol|Vôlei|Academia|Nenhum, prefere o sofá"],
+["Qual era a matéria favorita de @ na escola?","Matemática|Ciências|História|Educação Física"],
+["Como @ passa o sábado à noite?","Com amigos|Em casa|Namorando|Dormindo cedo"],
+["Qual é o maior defeito de @?","Teimosia|Ciúmes|Preguiça|Impaciência"],
+["Qual é a maior qualidade de @?","Lealdade|Senso de humor|Paciência|Criatividade"],
+["Qual é o maior sonho de @?","Viajar pelo mundo|Ter casa própria|Ficar rico(a)|Ter sucesso na carreira"],
+["Quanto tempo @ leva para se arrumar?","10 minutos|30 minutos|1 hora|Mais de 1 hora"],
+["Como @ responde mensagens?","Na hora|Horas depois|Só por áudio|No dia seguinte"],
+["Qual rede social @ mais usa?","Instagram|WhatsApp|TikTok|YouTube"],
+["Qual superpoder @ escolheria?","Voar|Ficar invisível|Ler mentes|Parar o tempo"],
+["Qual gênero de filme @ prefere?","Comédia|Terror|Ação|Romance"],
+["Qual é o sabor de sorvete favorito de @?","Chocolate|Morango|Flocos|Creme"],
+["Qual estação do ano @ prefere?","Verão|Outono|Inverno|Primavera"],
+["@ é do tipo que…","Chega adiantado(a)|Chega na hora|Chega atrasado(a)|Nunca chega"],
+["Qual é a maior mania de @?","Roer unhas|Mexer no celular|Falar sozinho(a)|Perder as coisas"],
+["Se @ ganhasse na loteria, o primeiro passo seria…","Viajar|Comprar uma casa|Investir|Fazer uma festa"],
+/* 24-35: aniversário */
+["Em qual estação do ano @ faz aniversário?","Verão|Outono|Inverno|Primavera"],
+["Como @ prefere comemorar o aniversário?","Festão com todo mundo|Jantar com poucos amigos|Viajando|Nem comemora"],
+["Qual é o sabor de bolo de aniversário favorito de @?","Chocolate|Brigadeiro|Ninho com morango|Cenoura com chocolate"],
+["Qual presente @ mais gostaria de ganhar?","Roupa ou tênis|Eletrônico|Uma experiência ou viagem|Dinheiro"],
+["O que @ faz quando cantam parabéns?","Fica sem graça|Canta junto|Já pensa no desejo|Filma tudo"],
+["Qual é a pior surpresa de aniversário para @?","Festa surpresa|Cantarem em público|Presente repetido|Ninguém lembrar"],
+["Qual doce não pode faltar na festa de @?","Brigadeiro|Beijinho|Pudim|Cajuzinho"],
+["Que período @ prefere para a festa?","Almoço|Tarde|Noite|Madrugada"],
+["O que @ mais pede ao apagar as velas?","Saúde|Dinheiro|Viagem|Amor"],
+["Quem @ mais gostaria de ver na festa?","Família|Amigos de infância|Colegas de curso|Só os mais íntimos"],
+["Qual bebida não pode faltar na festa de @?","Refrigerante|Suco|Cerveja|Água"],
+["Como @ acorda no dia do aniversário?","Animado(a)|Como em qualquer dia|Esperando as mensagens|Querendo dormir mais"],
+/* 36-47: curiosidades */
+["Qual é o primeiro app que @ abre de manhã?","WhatsApp|Instagram|Despertador|YouTube"],
+["Qual refeição @ nunca pula?","Café da manhã|Almoço|Janta|Lanche da tarde"],
+["O que @ faria num dia livre?","Dormir|Jogar|Sair com amigos|Estudar algo novo"],
+["Qual é o maior vício de @?","Café|Celular|Doces|Séries"],
+["Qual é a viagem dos sonhos de @?","Japão|Europa|Estados Unidos|Nordeste do Brasil"],
+["Qual clima @ prefere?","Frio|Calor|Chuvoso|Ameno"],
+["Qual é o hábito de @ antes de dormir?","Celular até tarde|Série|Ler|Dormir na hora"],
+["O que @ faz quando está nervoso(a)?","Fica quieto(a)|Fala demais|Come|Rói as unhas"],
+["Qual é a área dos sonhos de @?","Engenharia|Criação de conteúdo|Medicina|Empreendedorismo"],
+["Como @ lida com segredos?","Guarda tudo|Conta só para um|Não aguenta|Esquece"],
+["Qual é a primeira coisa que @ faz ao chegar em casa?","Tomar banho|Comer|Deitar|Mexer no celular"],
+["Qual passatempo @ mais curte?","Videogame|Jogos de tabuleiro|Séries|Música"]
+].map(x=>[x[0],x[1].split("|")]);
+const GH={0:"🙋 Sobre você",24:"🎂 Aniversário e festa",36:"😜 Curiosidades"};
+const asSelf=q=>q.replace(/ (de|do|da|dos) @/,"").replace(/@/g,"você");
+const asName=(q,n)=>q.replace(/@/g,n);
+
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;if(b.dataset.go==="create")initCreate();show(b.dataset.go)});
+
+/* Criar */
+let A={};
+try{A=JSON.parse(localStorage.getItem("qs2_ans")||"{}");$("cn").value=localStorage.getItem("qs2_name")||""}catch(e){A={}}
+function persist(){try{localStorage.setItem("qs2_ans",JSON.stringify(A));localStorage.setItem("qs2_name",$("cn").value)}catch(e){}}
+function initCreate(){
+$("tl").innerHTML=T.map((t,i)=>(GH[i]?`<div class="gh">${GH[i]}</div>`:"")+`<div class="card"><div class="qn">${i+1}. ${esc(asSelf(t[0]))}</div><div class="chips">${t[1].map((o,j)=>`<button class="chip ${A[i]===j?"on":""}" data-i="${i}" data-j="${j}">${esc(o)}</button>`).join("")}</div></div>`).join("");count()}
+function count(){$("cnt").textContent=Object.keys(A).length}
+$("tl").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;const i=+b.dataset.i,j=+b.dataset.j;
+if(A[i]===j)delete A[i];else A[i]=j;
+b.parentNode.querySelectorAll(".chip").forEach((c,k)=>c.classList.toggle("on",A[i]===k));count();persist()};
+$("cn").oninput=persist;
+let built=null;
+$("gen").onclick=()=>{
+const n=$("cn").value.trim(),ks=Object.keys(A);
+if(!n)return $("cerr").textContent="Informe o seu nome.";
+if(ks.length<5)return $("cerr").textContent="Responda pelo menos 5 perguntas.";
+$("cerr").textContent="";
+built=[n,ks.map(k=>[+k,A[k]])];
+$("code").value="QS2:"+enc(JSON.stringify(built));$("out").classList.remove("hidden");$("out").scrollIntoView({behavior:"smooth"})};
+$("cpy").onclick=async()=>{try{await navigator.clipboard.writeText($("code").value);$("cpy").textContent="Copiado ✓"}catch(e){$("code").select();$("cpy").textContent="Selecione e copie"}setTimeout(()=>$("cpy").textContent="Copiar código",1800)};
+$("test").onclick=()=>{G={code:$("code").value};prep(built)};
+
+/* Jogar */
+let G={};
+function parse(raw){
+const s=raw.replace(/\s+/g,"");if(!s.startsWith("QS2:"))throw 0;
+const j=JSON.parse(dec(s.slice(4)));
+if(!Array.isArray(j)||typeof j[0]!=="string"||!Array.isArray(j[1])||j[1].length<1||j[1].length>T.length)throw 0;
+j[1].forEach(x=>{if(!Array.isArray(x)||!Number.isInteger(x[0])||!T[x[0]]||!Number.isInteger(x[1])||x[1]<0||x[1]>3)throw 0});
+return[j[0].slice(0,30),j[1]]}
+$("go").onclick=()=>{try{const raw=$("pin").value;const d=parse(raw);G={code:raw.replace(/\s+/g,"")};$("eerr").textContent="";prep(d)}catch(e){$("eerr").textContent="Código inválido. Cole o código completo, começando com QS2:"}};
+function prep(d){G.n=d[0];G.src=d;$("rtitle").textContent="Quanto você conhece "+d[0]+"?";$("rsub").textContent=d[1].length+" perguntas sobre "+d[0];$("perr").textContent="";show("ready")}
+try{$("pn").value=localStorage.getItem("qs2_player")||""}catch(e){}
+function begin(){G.q=shuf(G.src[1]).map(x=>({q:asName(T[x[0]][0],G.n),o:T[x[0]][1],a:x[1]}));G.i=0;G.hits=0;G.miss=[];show("game");ask()}
+$("start").onclick=()=>{const p=$("pn").value.trim();if(!p)return $("perr").textContent="Digite seu nome.";try{localStorage.setItem("qs2_player",p)}catch(e){}
+G.me=p;begin()};
+function ask(){
+const x=G.q[G.i];G.cur=shuf(x.o.map((t,j)=>({t,ok:j===x.a})));
+$("gn").textContent="Sobre "+G.n;$("gp").textContent=(G.i+1)+"/"+G.q.length;$("gb").style.width=(G.i/G.q.length*100)+"%";
+$("gq").textContent=x.q;
+$("go2").innerHTML=G.cur.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o.t)}</button>`).join("")}
+$("go2").onclick=e=>{const b=e.target.closest(".opt");if(!b||b.disabled)return;const i=+b.dataset.i,ok=G.cur[i].ok;
+document.querySelectorAll("#go2 .opt").forEach((el,j)=>{el.disabled=true;if(G.cur[j].ok)el.classList.add("ok")});
+if(ok)G.hits++;else{b.classList.add("bad");G.miss.push([G.q[G.i].q,G.cur[i].t,G.cur.find(o=>o.ok).t])}
+setTimeout(()=>{if(++G.i>=G.q.length)end();else ask()},1000)};
+function confetti(){const e=["🎉","🎊","🎈","🎂","✨"];for(let i=0;i<30;i++){const s=document.createElement("span");s.className="cf";s.textContent=e[i%5];s.style.left=Math.random()*100+"vw";s.style.animationDelay=Math.random()*.8+"s";document.body.appendChild(s);setTimeout(()=>s.remove(),3600)}}
+function end(){
+const p=Math.round(G.hits/G.q.length*100);G.p=p;
+$("rt").textContent=G.me+", quanto você conhece "+G.n+"?";$("rp").textContent=p+"%";
+$("rk").textContent=(p<30?"Nem parece que vocês se conhecem 😅":p<50?"Conhece pouco 🙂":p<70?"Amigo(a) de boa 🤝":p<90?"Quase um(a) irmão(ã) 💛":"Você conhece demais 💖")+" · "+G.hits+" de "+G.q.length;
+const key="qs2r_"+hash(G.code||"x");let r=[];try{r=JSON.parse(localStorage.getItem(key)||"[]")}catch(e){}
+const mine={n:G.me,p,t:Date.now()};r.push(mine);r.sort((a,b)=>b.p-a.p||a.t-b.t);r=r.slice(0,20);try{localStorage.setItem(key,JSON.stringify(r))}catch(e){}
+$("rank").innerHTML=r.slice(0,10).map((x,i)=>`<div class="rk ${x.t===mine.t?"me":""}"><b>${i+1}º</b><span>${esc(x.n)}</span><span style="flex:none">${x.p}%</span></div>`).join("");
+$("mbox").innerHTML=G.miss.length?"<b>O que você errou</b>"+G.miss.map(m=>`<div class="miss">${esc(m[0])}<br><small>Você: ${esc(m[1])} · Certo: ${esc(m[2])}</small></div>`).join(""):"<b>Gabaritou! 🎉</b>";
+show("res");if(p>=70)confetti()}
+$("again").onclick=begin;
+$("share").onclick=async()=>{const t=`Fiz ${G.p}% no quiz de aniversário de ${G.n}! Quanto você conhece ${G.n}?`;try{await navigator.clipboard.writeText(t);$("share").textContent="Copiado ✓"}catch(e){$("share").textContent="Não foi possível copiar"}setTimeout(()=>$("share").textContent="Copiar resultado",1800)};
+</script>
+</body>
+</html>
