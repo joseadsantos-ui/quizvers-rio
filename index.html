@@ -57,6 +57,7 @@ textarea{min-height:90px;word-break:break-all;resize:vertical}
 .back{background:none;border:0;color:var(--mut);padding:4px 0;margin-bottom:6px}
 .hidden{display:none}
 .auth-card{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.auth-card.hidden{display:none}
 .auth-card .auth-content{flex:1;min-width:0}
 .auth-card strong{display:block}
 .auth-card small{display:block;color:var(--mut)}
@@ -86,7 +87,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 <section id="home">
 <div class="cover"><div class="em">🎂</div><h1>Quiz de Aniversário</h1><p>Quanto seus amigos realmente conhecem o(a) aniversariante?</p></div>
-<div class="auth-card" id="authCard">
+<div class="auth-card hidden" id="authCard">
 <div class="auth-content"><strong id="authTitle">Entre com o Google</strong><small id="authText">Use sua conta para preencher seu nome.</small></div>
 <div class="auth-actions"><div id="googleSignIn"></div><button id="googleSignOut" class="hidden">Sair</button></div>
 </div>
@@ -170,7 +171,8 @@ localStorage.setItem("qs_google_user",JSON.stringify(user));
 }
 function initGoogleLogin(){
 const clientId=window.APP_CONFIG?.googleClientId?.trim();
-if(!clientId){$("authText").textContent="Login Google indisponível: configure o Client ID.";return}
+if(!clientId)return;
+$("authCard").classList.remove("hidden");
 if(!window.google?.accounts?.id){
 const script=document.createElement("script");
 script.src="https://accounts.google.com/gsi/client";
