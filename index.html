@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quiz de Aniversário</title>
 <meta name="claude:search" content="Quiz de aniversário em português, parecido com o Quiz sobre mim do Quizur. Escolha entre 48 perguntas prontas sobre você, com opção de criar suas próprias alternativas, incluindo festa, bolo e presentes, e gere um código curto. Os amigos respondem, veem a porcentagem de acerto e entram num ranking. Visual colorido com confete, modo claro e escuro.">
+<meta name="theme-color" content="#ff6b35">
+<meta name="description" content="Crie um quiz de aniversário personalizado e descubra quem conhece o aniversariante de verdade.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Quiz Aniversário">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
 :root{--bg:#fff6ee;--card:#fff;--ink:#2b1d3a;--mut:#7d6b8a;--pri:#ff6b35;--pri2:#e83e8c;--ok:#14a46a;--bad:#e5484d;--line:#f1dccb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1226;--card:#2a1c38;--ink:#fff1e6;--mut:#c0a9cf;--line:#473058;color-scheme:dark}}
@@ -47,6 +55,14 @@ textarea{min-height:90px;word-break:break-all;resize:vertical}
 .miss{border-top:1px solid var(--line);padding:8px 0;font-size:.92rem}.miss small{color:var(--mut)}
 .back{background:none;border:0;color:var(--mut);padding:4px 0;margin-bottom:6px}
 .hidden{display:none}
+.install-banner{display:none;align-items:center;gap:10px;margin-bottom:12px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.install-banner.visible{display:flex}
+.install-banner span{flex:1;font-size:.9rem;font-weight:650}
+.install-banner button{border:0;border-radius:10px;padding:9px 12px;background:var(--pri);color:#fff;font-weight:700}
+.install-banner .dismiss{padding:7px;background:transparent;color:var(--mut);font-size:1.1rem}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:20;transform:translate(-50%,20px);padding:10px 16px;border-radius:999px;background:#24162f;color:#fff;box-shadow:0 8px 24px #0003;opacity:0;pointer-events:none;transition:.2s}
+.toast.show{transform:translate(-50%,0);opacity:1}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--pri) 55%,transparent);outline-offset:2px}
 .cf{position:fixed;top:-30px;font-size:1.5rem;pointer-events:none;animation:fall 2.6s linear forwards;z-index:9}
 @keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.cf{display:none}}
@@ -54,6 +70,11 @@ textarea{min-height:90px;word-break:break-all;resize:vertical}
 </head>
 <body>
 <div class="wrap">
+<div class="install-banner" id="installBanner" role="status">
+<span>Instale o app para abrir mais rápido e usar offline.</span>
+<button id="installApp">Instalar</button>
+<button class="dismiss" id="dismissInstall" aria-label="Fechar aviso de instalação">×</button>
+</div>
 
 <section id="home">
 <div class="cover"><div class="em">🎂</div><h1>Quiz de Aniversário</h1><p>Quanto seus amigos realmente conhecem o(a) aniversariante?</p></div>
@@ -98,6 +119,7 @@ textarea{min-height:90px;word-break:break-all;resize:vertical}
 <button class="btn g" data-go="home">Início</button>
 </section>
 </div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const $=i=>document.getElementById(i);
@@ -108,6 +130,12 @@ const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const enc=s=>{let r="";new TextEncoder().encode(s).forEach(x=>r+=String.fromCharCode(x));return btoa(r)};
 const dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
 const hash=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(36)};
+let toastTimer;
+const toast=message=>{clearTimeout(toastTimer);$("toast").textContent=message;$("toast").classList.add("show");toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2200)};
+const copyText=async(text)=>{
+if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);return}
+const field=document.createElement("textarea");field.value=text;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const ok=document.execCommand("copy");field.remove();if(!ok)throw new Error("Copy failed");
+};
 
 /* "@" = nome do aniversariante. Ordem fixa: os códigos dependem dos índices. */
 const T=[
@@ -198,7 +226,7 @@ if(ks.length<5)return $("cerr").textContent="Responda pelo menos 5 perguntas.";
 $("cerr").textContent="";
 built=[n,ks.map(k=>E[k]&&E[k].length?[+k,A[k],E[k]]:[+k,A[k]])];
 $("code").value="QS3:"+enc(JSON.stringify(built));$("out").classList.remove("hidden");$("out").scrollIntoView({behavior:"smooth"})};
-$("cpy").onclick=async()=>{try{await navigator.clipboard.writeText($("code").value);$("cpy").textContent="Copiado ✓"}catch(e){$("code").select();$("cpy").textContent="Selecione e copie"}setTimeout(()=>$("cpy").textContent="Copiar código",1800)};
+$("cpy").onclick=async()=>{try{await copyText($("code").value);$("cpy").textContent="Copiado ✓";toast("Código copiado")}catch(e){$("code").select();$("cpy").textContent="Selecione e copie"}setTimeout(()=>$("cpy").textContent="Copiar código",1800)};
 $("test").onclick=()=>{G={code:$("code").value};prep(built)};
 
 /* Jogar */
@@ -235,7 +263,16 @@ $("rank").innerHTML=r.slice(0,10).map((x,i)=>`<div class="rk ${x.t===mine.t?"me"
 $("mbox").innerHTML=G.miss.length?"<b>O que você errou</b>"+G.miss.map(m=>`<div class="miss">${esc(m[0])}<br><small>Você: ${esc(m[1])} · Certo: ${esc(m[2])}</small></div>`).join(""):"<b>Gabaritou! 🎉</b>";
 show("res");if(p>=70)confetti()}
 $("again").onclick=begin;
-$("share").onclick=async()=>{const t=`Fiz ${G.p}% no quiz de aniversário de ${G.n}! Quanto você conhece ${G.n}?`;try{await navigator.clipboard.writeText(t);$("share").textContent="Copiado ✓"}catch(e){$("share").textContent="Não foi possível copiar"}setTimeout(()=>$("share").textContent="Copiar resultado",1800)};
+$("share").onclick=async()=>{const text=`Fiz ${G.p}% no quiz de aniversário de ${G.n}! Quanto você conhece ${G.n}?`;
+if(navigator.share){try{await navigator.share({title:"Meu resultado no Quiz de Aniversário",text});return}catch(e){if(e.name==="AbortError")return}}
+try{await copyText(text);$("share").textContent="Copiado ✓";toast("Resultado copiado")}catch(e){$("share").textContent="Não foi possível copiar"}setTimeout(()=>$("share").textContent="Copiar resultado",1800)};
+
+let installPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;if(!localStorage.getItem("qs_install_dismissed"))$("installBanner").classList.add("visible")});
+$("installApp").onclick=async()=>{if(!installPrompt){toast("Use o menu do navegador para instalar");return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installBanner").classList.remove("visible")};
+$("dismissInstall").onclick=()=>{localStorage.setItem("qs_install_dismissed","1");$("installBanner").classList.remove("visible")};
+window.addEventListener("appinstalled",()=>{$("installBanner").classList.remove("visible");toast("App instalado")});
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>toast("Não foi possível ativar o modo offline")));
 </script>
 </body>
 </html>
