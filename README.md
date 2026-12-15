@@ -7,6 +7,7 @@ Aplicativo web instalável para criar um quiz personalizado sobre o aniversarian
 - 48 perguntas prontas sobre gostos, hábitos e aniversário.
 - Alternativas personalizadas em cada pergunta.
 - Código compartilhável para enviar o quiz.
+- QR Code para compartilhar e câmera para escanear o quiz.
 - Resultado percentual, ranking local e revisão dos erros.
 - Tema claro e escuro conforme o dispositivo.
 - Instalação como PWA e funcionamento offline.
@@ -23,6 +24,7 @@ python -m http.server 8080
 Acesse `http://localhost:8080`.
 
 > O login Google e a instalação como aplicativo exigem HTTPS. Em desenvolvimento, `localhost` é considerado uma origem segura.
+> A leitura por câmera também exige HTTPS ou `localhost` e permissão de acesso à câmera.
 
 ## Configurar login com Google
 
@@ -49,3 +51,4 @@ Com o aplicativo aberto por HTTPS ou `localhost`, use a opção **Instalar aplic
 - `sw.js`: cache e funcionamento offline.
 - `config.js`: configuração do login Google.
 - `icons/`: ícones usados na instalação.
+- `vendor/`: bibliotecas locais para QR Code e leitura pela câmera.

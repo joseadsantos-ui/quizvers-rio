@@ -64,6 +64,15 @@ textarea{min-height:90px;word-break:break-all;resize:vertical}
 .auth-card .auth-actions{min-width:145px}
 .auth-card .auth-actions>div{min-height:40px}
 .auth-card button{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);color:var(--ink);font-weight:700}
+.qr-box{text-align:center;margin:14px 0}
+.qr-box>div{display:inline-flex;padding:10px;border-radius:14px;background:#fff}
+.qr-box canvas,.qr-box img{display:block;max-width:100%;height:auto}
+.scanner{overflow:hidden;border-radius:14px;background:#111;margin-top:10px}
+.scanner:empty{display:none}
+.scanner video{width:100%!important;border-radius:14px}
+.scanner-actions{display:flex;gap:8px;margin-top:8px}
+.scanner-actions.hidden{display:none}
+.scanner-actions .btn{margin:0}
 .install-banner{display:none;align-items:center;gap:10px;margin-bottom:12px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .install-banner.visible{display:flex}
 .install-banner span{flex:1;font-size:.9rem;font-weight:650}
@@ -103,12 +112,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <div class="sticky"><div class="err" id="cerr"></div><button class="btn" id="gen">Gerar código (<span id="cnt">0</span> perguntas)</button></div>
 <div id="out" class="card hidden"><label for="code">Envie este código para seus amigos</label><textarea id="code" readonly></textarea>
 <button class="btn" id="cpy" style="margin-top:8px">Copiar código</button>
+<div class="qr-box"><div id="quizQr" aria-label="QR Code do quiz"></div></div>
+<p class="sub">Escaneie o QR Code para abrir o quiz automaticamente.</p>
 <button class="btn g" id="test">Testar o meu quiz</button></div>
 </section>
 
 <section id="enter" class="hidden">
 <button class="back" data-go="home">← Voltar</button>
 <div class="card"><label for="pin">Cole o código que você recebeu</label><textarea id="pin" placeholder="QS3:..."></textarea><div class="err" id="eerr"></div><button class="btn" id="go">Continuar</button></div>
+<div class="card"><b>Ou escaneie o QR Code</b><p class="sub" style="text-align:left">A câmera precisa de permissão e deve abrir em HTTPS ou localhost.</p>
+<button class="btn" id="openScanner">📷 Abrir câmera</button>
+<div id="scanner" class="scanner"></div>
+<div class="scanner-actions hidden" id="scannerActions"><button class="btn g" id="closeScanner">Fechar câmera</button></div>
+</div>
 </section>
 
 <section id="ready" class="hidden">
@@ -149,6 +165,22 @@ const copyText=async(text)=>{
 if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);return}
 const field=document.createElement("textarea");field.value=text;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const ok=document.execCommand("copy");field.remove();if(!ok)throw new Error("Copy failed");
 };
+const SCRIPT_URLS={
+qr:"./vendor/qrcode.min.js",
+scanner:"./vendor/html5-qrcode.min.js"
+};
+const scriptPromises={};
+function loadScript(name){
+if(scriptPromises[name])return scriptPromises[name];
+scriptPromises[name]=new Promise((resolve,reject)=>{
+const script=document.createElement("script");
+script.src=SCRIPT_URLS[name];
+script.onload=resolve;
+script.onerror=()=>reject(new Error(`Não foi possível carregar ${name}`));
+document.head.appendChild(script);
+});
+return scriptPromises[name];
+}
 const EXAMPLE_NAMES=["Marina","Lucas","Beatriz","Rafael","Julia","Gabriel","Larissa","Thiago"];
 const randomExample=EXAMPLE_NAMES[Math.floor(Math.random()*EXAMPLE_NAMES.length)];
 $("cn").placeholder=`Ex.: ${randomExample}`;
@@ -249,7 +281,7 @@ const GH={0:"🙋 Sobre você",24:"🎂 Aniversário e festa",36:"😜 Curiosida
 const asSelf=q=>q.replace(/ (de|do|da|dos) @/,"").replace(/@/g,"você");
 const asName=(q,n)=>q.replace(/@/g,n);
 
-document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;if(b.dataset.go==="create")initCreate();show(b.dataset.go)});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;if(b.dataset.go==="create")initCreate();if(b.dataset.go!== "enter"&&scanner)stopScanner();show(b.dataset.go)});
 
 /* Criar */
 let A={},E={};
@@ -280,7 +312,14 @@ if(!n)return $("cerr").textContent="Informe o seu nome.";
 if(ks.length<5)return $("cerr").textContent="Responda pelo menos 5 perguntas.";
 $("cerr").textContent="";
 built=[n,ks.map(k=>E[k]&&E[k].length?[+k,A[k],E[k]]:[+k,A[k]])];
-$("code").value="QS3:"+enc(JSON.stringify(built));$("out").classList.remove("hidden");$("out").scrollIntoView({behavior:"smooth"})};
+$("code").value="QS3:"+enc(JSON.stringify(built));$("out").classList.remove("hidden");renderQr($("code").value);$("out").scrollIntoView({behavior:"smooth"})};
+async function renderQr(text){
+$("quizQr").replaceChildren();
+try{
+await loadScript("qr");
+new QRCode($("quizQr"),{text,width:220,height:220,colorDark:"#2b1d3a",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
+}catch(e){$("quizQr").textContent="Não foi possível gerar o QR Code.";toast("Falha ao gerar o QR Code")}
+}
 $("cpy").onclick=async()=>{try{await copyText($("code").value);$("cpy").textContent="Copiado ✓";toast("Código copiado")}catch(e){$("code").select();$("cpy").textContent="Selecione e copie"}setTimeout(()=>$("cpy").textContent="Copiar código",1800)};
 $("test").onclick=()=>{G={code:$("code").value};prep(built)};
 
@@ -293,6 +332,26 @@ if(!Array.isArray(j)||typeof j[0]!=="string"||!Array.isArray(j[1])||j[1].length<
 j[1]=j[1].map(x=>{if(!Array.isArray(x)||!Number.isInteger(x[0])||!T[x[0]])throw 0;const ex=Array.isArray(x[2])?x[2].slice(0,3).map(t=>String(t).slice(0,40)):[];if(!Number.isInteger(x[1])||x[1]<0||x[1]>=4+ex.length)throw 0;return[x[0],x[1],ex]});
 return[j[0].slice(0,30),j[1]]}
 $("go").onclick=()=>{try{const raw=$("pin").value;const d=parse(raw);G={code:raw.replace(/\s+/g,"")};$("eerr").textContent="";prep(d)}catch(e){$("eerr").textContent="Código inválido. Cole o código completo, começando com QS"}};
+let scanner=null;
+async function openScanner(){
+if(!window.isSecureContext){$("eerr").textContent="A câmera exige HTTPS ou localhost.";return}
+$("openScanner").disabled=true;$("eerr").textContent="";
+try{
+await loadScript("scanner");
+scanner=new Html5Qrcode("scanner");
+await scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:240,height:240}},decoded=>{
+try{const d=parse(decoded);G={code:decoded.replace(/\s+/g,"")};stopScanner();prep(d)}
+catch(e){$("eerr").textContent="QR Code inválido. Escaneie o código do quiz."}
+});
+$("scannerActions").classList.remove("hidden");
+}catch(e){$("eerr").textContent="Não foi possível abrir a câmera. Verifique a permissão e tente novamente.";stopScanner()}
+}
+async function stopScanner(){
+if(scanner){try{await scanner.stop()}catch(e){}try{scanner.clear()}catch(e){}scanner=null}
+$("scanner").replaceChildren();$("scannerActions").classList.add("hidden");$("openScanner").disabled=false;
+}
+$("openScanner").onclick=openScanner;
+$("closeScanner").onclick=stopScanner;
 function prep(d){G.n=d[0];G.src=d;$("rtitle").textContent="Quanto você conhece "+d[0]+"?";$("rsub").textContent=d[1].length+" perguntas sobre "+d[0];$("perr").textContent="";show("ready")}
 try{$("pn").value=localStorage.getItem("qs2_player")||""}catch(e){}
 function begin(){G.q=shuf(G.src[1]).map(x=>({q:asName(T[x[0]][0],G.n),o:T[x[0]][1].concat(x[2]||[]),a:x[1]}));G.i=0;G.hits=0;G.miss=[];show("game");ask()}
