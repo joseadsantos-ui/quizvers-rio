@@ -13,6 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="config.js"></script>
 <style>
 :root{--bg:#fff6ee;--card:#fff;--ink:#2b1d3a;--mut:#7d6b8a;--pri:#ff6b35;--pri2:#e83e8c;--ok:#14a46a;--bad:#e5484d;--line:#f1dccb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1226;--card:#2a1c38;--ink:#fff1e6;--mut:#c0a9cf;--line:#473058;color-scheme:dark}}
@@ -55,6 +56,13 @@ textarea{min-height:90px;word-break:break-all;resize:vertical}
 .miss{border-top:1px solid var(--line);padding:8px 0;font-size:.92rem}.miss small{color:var(--mut)}
 .back{background:none;border:0;color:var(--mut);padding:4px 0;margin-bottom:6px}
 .hidden{display:none}
+.auth-card{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.auth-card .auth-content{flex:1;min-width:0}
+.auth-card strong{display:block}
+.auth-card small{display:block;color:var(--mut)}
+.auth-card .auth-actions{min-width:145px}
+.auth-card .auth-actions>div{min-height:40px}
+.auth-card button{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);color:var(--ink);font-weight:700}
 .install-banner{display:none;align-items:center;gap:10px;margin-bottom:12px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .install-banner.visible{display:flex}
 .install-banner span{flex:1;font-size:.9rem;font-weight:650}
@@ -78,13 +86,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 <section id="home">
 <div class="cover"><div class="em">🎂</div><h1>Quiz de Aniversário</h1><p>Quanto seus amigos realmente conhecem o(a) aniversariante?</p></div>
+<div class="auth-card" id="authCard">
+<div class="auth-content"><strong id="authTitle">Entre com o Google</strong><small id="authText">Use sua conta para preencher seu nome.</small></div>
+<div class="auth-actions"><div id="googleSignIn"></div><button id="googleSignOut" class="hidden">Sair</button></div>
+</div>
 <button class="btn" data-go="create">✍️ Criar o meu quiz</button>
 <button class="btn g" data-go="enter">🎮 Jogar o quiz de um amigo</button>
 </section>
 
 <section id="create" class="hidden">
 <button class="back" data-go="home">← Voltar</button>
-<div class="card"><label for="cn">Seu nome</label><input type="text" id="cn" maxlength="30" placeholder="Ex.: José"></div>
+<div class="card"><label for="cn">Seu nome</label><input type="text" id="cn" maxlength="30" placeholder="Ex.: Marina"></div>
 <p class="sub" style="text-align:left">Toque na resposta que é verdadeira para você (toque de novo para desmarcar). Só as perguntas respondidas entram no quiz, mínimo 5. Sua resposta não está na lista? Toque em “+ Outra” para criar uma alternativa (até 3 por pergunta).</p>
 <div id="tl"></div>
 <div class="sticky"><div class="err" id="cerr"></div><button class="btn" id="gen">Gerar código (<span id="cnt">0</span> perguntas)</button></div>
@@ -136,6 +148,47 @@ const copyText=async(text)=>{
 if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);return}
 const field=document.createElement("textarea");field.value=text;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const ok=document.execCommand("copy");field.remove();if(!ok)throw new Error("Copy failed");
 };
+const EXAMPLE_NAMES=["Marina","Lucas","Beatriz","Rafael","Julia","Gabriel","Larissa","Thiago"];
+const randomExample=EXAMPLE_NAMES[Math.floor(Math.random()*EXAMPLE_NAMES.length)];
+$("cn").placeholder=`Ex.: ${randomExample}`;
+
+function decodeGoogleCredential(token){
+const payload=token.split(".")[1];if(!payload)throw new Error("Credencial inválida");
+const normalized=payload.replace(/-/g,"+").replace(/_/g,"/");
+const bytes=Uint8Array.from(atob(normalized),char=>char.charCodeAt(0));
+return JSON.parse(new TextDecoder().decode(bytes));
+}
+function setGoogleUser(user){
+if(!user)return;
+$("cn").value=user.name||user.email||"";
+persist();
+$("authTitle").textContent=`Olá, ${user.name||"aniversariante"}!`;
+$("authText").textContent=user.email||"Conta Google conectada.";
+$("googleSignIn").classList.add("hidden");
+$("googleSignOut").classList.remove("hidden");
+localStorage.setItem("qs_google_user",JSON.stringify(user));
+}
+function initGoogleLogin(){
+const clientId=window.APP_CONFIG?.googleClientId?.trim();
+if(!clientId){$("authText").textContent="Login Google indisponível: configure o Client ID.";return}
+if(!window.google?.accounts?.id){
+const script=document.createElement("script");
+script.src="https://accounts.google.com/gsi/client";
+script.async=true;
+script.onload=initGoogleLogin;
+script.onerror=()=>{$("authText").textContent="Não foi possível carregar o login do Google.";};
+document.head.appendChild(script);
+return;
+}
+google.accounts.id.initialize({client_id:clientId,callback:response=>{
+try{const profile=decodeGoogleCredential(response.credential);setGoogleUser({name:profile.name,email:profile.email,picture:profile.picture})}
+catch(e){toast("Não foi possível entrar com o Google")}
+}});
+google.accounts.id.renderButton($("googleSignIn"),{theme:"outline",size:"large",text:"signin_with",shape:"pill",locale:"pt-BR"});
+}
+$("googleSignOut").onclick=()=>{if(window.google?.accounts?.id)google.accounts.id.disableAutoSelect();localStorage.removeItem("qs_google_user");$("cn").value="";persist();$("authTitle").textContent="Entre com o Google";$("authText").textContent="Use sua conta para preencher seu nome."; $("googleSignIn").classList.remove("hidden");$("googleSignOut").classList.add("hidden")};
+try{const savedUser=JSON.parse(localStorage.getItem("qs_google_user")||"null");if(savedUser)setGoogleUser(savedUser)}catch(e){}
+window.addEventListener("load",()=>setTimeout(initGoogleLogin,500));
 
 /* "@" = nome do aniversariante. Ordem fixa: os códigos dependem dos índices. */
 const T=[
