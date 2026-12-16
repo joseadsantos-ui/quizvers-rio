@@ -56,14 +56,20 @@ textarea{min-height:90px;word-break:break-all;resize:vertical}
 .miss{border-top:1px solid var(--line);padding:8px 0;font-size:.92rem}.miss small{color:var(--mut)}
 .back{background:none;border:0;color:var(--mut);padding:4px 0;margin-bottom:6px}
 .hidden{display:none}
-.auth-card{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.auth-card{display:block;margin-bottom:12px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
 .auth-card.hidden{display:none}
-.auth-card .auth-content{flex:1;min-width:0}
 .auth-card strong{display:block}
 .auth-card small{display:block;color:var(--mut)}
-.auth-card .auth-actions{min-width:145px}
-.auth-card .auth-actions>div{min-height:40px}
-.auth-card button{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);color:var(--ink);font-weight:700}
+.auth-card input[type=email],.auth-card input[type=password]{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.auth-card input[type=text]{margin-bottom:8px}
+.auth-card button{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card);color:var(--ink);font-weight:700}
+.auth-card .btn{width:100%;margin:8px 0}
+.auth-google{width:100%;margin:12px 0 4px!important}
+.auth-links{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.auth-link{border:0!important;padding:5px 0!important;background:transparent!important;color:var(--pri)!important}
+.auth-status{min-height:1.2em;margin:8px 0;color:var(--mut);font-size:.9rem}
+.auth-status.error{color:var(--bad)}
+.auth-status.success{color:var(--ok)}
 .qr-box{text-align:center;margin:14px 0}
 .qr-box>div{display:inline-flex;padding:10px;border-radius:14px;background:#fff}
 .qr-box canvas,.qr-box img{display:block;max-width:100%;height:auto}
@@ -97,11 +103,31 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <section id="home">
 <div class="cover"><div class="em">🎂</div><h1>Quiz de Aniversário</h1><p>Quanto seus amigos realmente conhecem o(a) aniversariante?</p></div>
 <div class="auth-card hidden" id="authCard">
-<div class="auth-content"><strong id="authTitle">Entre com o Google</strong><small id="authText">Use sua conta para preencher seu nome.</small></div>
-<div class="auth-actions"><div id="googleSignIn"></div><button id="googleSignOut" class="hidden">Sair</button></div>
+<strong id="authTitle">Entre na sua conta</strong>
+<small id="authText">Entre ou crie uma conta para preencher seu nome.</small>
+<div id="authMethods">
+<button class="btn g auth-google" id="googleSignIn">Continuar com Google</button>
+<form id="emailAuthForm">
+<div id="authNameRow" class="hidden"><label for="authName">Seu nome</label><input id="authName" type="text" maxlength="30" autocomplete="name" placeholder="Como podemos chamar você?"></div>
+<div id="authEmailRow"><label for="authEmail">E-mail</label><input id="authEmail" type="email" autocomplete="email" required placeholder="voce@exemplo.com"></div>
+<div id="authPasswordRow"><label id="authPasswordLabel" for="authPassword">Senha</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="Mínimo de 6 caracteres"></div>
+<button class="btn" id="emailSubmit" type="submit">Entrar com e-mail</button>
+</form>
+<div class="auth-links">
+<button class="auth-link" id="authModeToggle" type="button">Criar uma conta</button>
+<button class="auth-link" id="resetPassword" type="button">Esqueci minha senha</button>
+</div>
+<button class="btn g hidden" id="googleSignOut" type="button">Sair da conta</button>
+</div>
+<p class="auth-status" id="authStatus" role="status" aria-live="polite"></p>
 </div>
 <button class="btn" data-go="create">✍️ Criar o meu quiz</button>
 <button class="btn g" data-go="enter">🎮 Jogar o quiz de um amigo</button>
+<section class="card hidden" id="backupSection">
+<b>☁️ Meus quizzes salvos</b>
+<p class="auth-status" id="backupListStatus" role="status" aria-live="polite"></p>
+<div id="backupList"></div>
+</section>
 </section>
 
 <section id="create" class="hidden">
@@ -111,6 +137,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <div id="tl"></div>
 <div class="sticky"><div class="err" id="cerr"></div><button class="btn" id="gen">Gerar código (<span id="cnt">0</span> perguntas)</button></div>
 <div id="out" class="card hidden"><label for="code">Envie este código para seus amigos</label><textarea id="code" readonly></textarea>
+<p class="auth-status" id="backupStatus" role="status" aria-live="polite"></p>
 <button class="btn" id="cpy" style="margin-top:8px">Copiar código</button>
 <div class="qr-box"><div id="quizQr" aria-label="QR Code do quiz"></div></div>
 <p class="sub">Escaneie o QR Code para abrir o quiz automaticamente.</p>
@@ -142,6 +169,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <section id="res" class="hidden">
 <div class="card"><p class="sub" id="rt"></p><p class="big" id="rp"></p><p class="sub" id="rk"></p></div>
 <div class="card"><b>🏆 Ranking neste aparelho</b><div id="rank"></div></div>
+<div class="card hidden" id="sharedRankCard"><b>🌐 Ranking compartilhado</b><p class="auth-status" id="sharedRankStatus" role="status" aria-live="polite"></p><div id="sharedRankList"></div></div>
 <div class="card" id="mbox"></div>
 <button class="btn" id="again">Jogar de novo</button>
 <button class="btn g" id="share">Copiar resultado</button>
@@ -167,7 +195,8 @@ const field=document.createElement("textarea");field.value=text;field.setAttribu
 };
 const SCRIPT_URLS={
 qr:"./vendor/qrcode.min.js",
-scanner:"./vendor/html5-qrcode.min.js"
+scanner:"./vendor/html5-qrcode.min.js",
+supabase:"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
 };
 const scriptPromises={};
 function loadScript(name){
@@ -175,8 +204,9 @@ if(scriptPromises[name])return scriptPromises[name];
 scriptPromises[name]=new Promise((resolve,reject)=>{
 const script=document.createElement("script");
 script.src=SCRIPT_URLS[name];
-script.onload=resolve;
-script.onerror=()=>reject(new Error(`Não foi possível carregar ${name}`));
+const timer=setTimeout(()=>reject(new Error(`Tempo esgotado ao carregar ${name}`)),15000);
+script.onload=()=>{clearTimeout(timer);resolve()};
+script.onerror=()=>{clearTimeout(timer);reject(new Error(`Não foi possível carregar ${name}`))};
 document.head.appendChild(script);
 });
 return scriptPromises[name];
@@ -185,44 +215,187 @@ const EXAMPLE_NAMES=["Marina","Lucas","Beatriz","Rafael","Julia","Gabriel","Lari
 const randomExample=EXAMPLE_NAMES[Math.floor(Math.random()*EXAMPLE_NAMES.length)];
 $("cn").placeholder=`Ex.: ${randomExample}`;
 
-function decodeGoogleCredential(token){
-const payload=token.split(".")[1];if(!payload)throw new Error("Credencial inválida");
-const normalized=payload.replace(/-/g,"+").replace(/_/g,"/");
-const bytes=Uint8Array.from(atob(normalized),char=>char.charCodeAt(0));
-return JSON.parse(new TextDecoder().decode(bytes));
+let authClient=null,authMode="signin",quizBackups=[];
+function setAuthStatus(message,type=""){
+$("authStatus").textContent=message;
+$("authStatus").className=`auth-status ${type}`;
 }
-function setGoogleUser(user){
-if(!user)return;
-$("cn").value=user.name||user.email||"";
+function setAuthMode(mode){
+authMode=mode;
+const signup=mode==="signup",recovery=mode==="recovery",update=mode==="update";
+$("emailAuthForm").classList.remove("hidden");
+$("googleSignOut").classList.toggle("hidden",update);
+$("authNameRow").classList.toggle("hidden",!signup);
+$("authEmailRow").classList.toggle("hidden",update);
+$("authPasswordRow").classList.toggle("hidden",recovery);
+$("authPasswordLabel").textContent=update?"Nova senha":"Senha";
+$("authPassword").autocomplete=update?"new-password":"current-password";
+$("authPassword").required=!recovery;
+$("emailSubmit").textContent=signup?"Criar conta":recovery?"Enviar link de recuperação":update?"Salvar nova senha":"Entrar com e-mail";
+$("authModeToggle").classList.toggle("hidden",recovery||update);
+$("resetPassword").classList.toggle("hidden",signup||recovery||update);
+$("googleSignIn").classList.toggle("hidden",recovery||update);
+setAuthStatus("");
+}
+function applyAuthSession(session){
+const user=session?.user;
+if(user){
+const name=user.user_metadata?.full_name||user.user_metadata?.name||user.email?.split("@")[0]||"";
+$("cn").value=name.slice(0,30);
 persist();
-$("authTitle").textContent=`Olá, ${user.name||"aniversariante"}!`;
-$("authText").textContent=user.email||"Conta Google conectada.";
+$("authTitle").textContent=`Olá, ${name||"pessoa"}!`;
+$("authText").textContent=user.email||"Conta conectada.";
+$("authMethods").classList.add("signed-in");
+$("backupSection").classList.remove("hidden");
+$("emailAuthForm").classList.add("hidden");
+$("authModeToggle").classList.add("hidden");
+$("resetPassword").classList.add("hidden");
 $("googleSignIn").classList.add("hidden");
 $("googleSignOut").classList.remove("hidden");
-localStorage.setItem("qs_google_user",JSON.stringify(user));
+}else{
+$("backupSection").classList.add("hidden");
+$("backupList").replaceChildren();
+$("backupListStatus").textContent="";
+$("authTitle").textContent="Entre na sua conta";
+$("authText").textContent="Entre ou crie uma conta para preencher seu nome.";
+$("emailAuthForm").classList.remove("hidden");
+$("googleSignOut").classList.add("hidden");
+$("authModeToggle").classList.remove("hidden");
+setAuthMode("signin");
 }
-function initGoogleLogin(){
-const clientId=window.APP_CONFIG?.googleClientId?.trim();
-if(!clientId)return;
+}
+async function loadSupabase(){
+const {supabaseUrl,supabasePublishableKey}=window.APP_CONFIG||{};
+if(!supabaseUrl?.trim()||!supabasePublishableKey?.trim())return;
 $("authCard").classList.remove("hidden");
-if(!window.google?.accounts?.id){
-const script=document.createElement("script");
-script.src="https://accounts.google.com/gsi/client";
-script.async=true;
-script.onload=initGoogleLogin;
-script.onerror=()=>{$("authText").textContent="Não foi possível carregar o login do Google.";};
-document.head.appendChild(script);
+try{
+await loadScript("supabase");
+authClient=window.supabase.createClient(supabaseUrl.trim(),supabasePublishableKey.trim());
+const {data,error}=await authClient.auth.getSession();
+if(error)throw error;
+applyAuthSession(data.session);
+if(data.session)await loadMyQuizzes();
+authClient.auth.onAuthStateChange((event,session)=>{
+applyAuthSession(session);
+if(event==="PASSWORD_RECOVERY"){setAuthMode("update");setAuthStatus("Digite uma senha nova para concluir a recuperação.")}
+if(session)setTimeout(loadMyQuizzes,0);
+});
+if(new URLSearchParams(location.hash.slice(1)).get("type")==="recovery"){setAuthMode("update");setAuthStatus("Digite uma senha nova para concluir a recuperação.")}
+}catch(error){
+setAuthStatus("Não foi possível iniciar o login. Confira a configuração do Supabase e sua conexão.", "error");
+}
+}
+$("authModeToggle").onclick=()=>setAuthMode(authMode==="signup"?"signin":"signup");
+$("emailAuthForm").onsubmit=async event=>{
+event.preventDefault();
+if(!authClient){setAuthStatus("O login ainda não está configurado.", "error");return}
+const email=$("authEmail").value.trim(),password=$("authPassword").value;
+const submit=$("emailSubmit");submit.disabled=true;
+try{
+if(authMode==="signup"){
+const name=$("authName").value.trim();
+const {data,error}=await authClient.auth.signUp({email,password,options:{data:{full_name:name}}});
+if(error)throw error;
+if(!data.session)setAuthStatus("Cadastro iniciado. Verifique seu e-mail para confirmar a conta.", "success");
+else setAuthStatus("Conta criada com sucesso.", "success");
+}else if(authMode==="recovery"){
+const {error}=await authClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+if(error)throw error;
+setAuthStatus("Enviamos um link de recuperação para seu e-mail.", "success");
+}else if(authMode==="update"){
+const {error}=await authClient.auth.updateUser({password});
+if(error)throw error;
+setAuthMode("signin");setAuthStatus("Senha atualizada com sucesso.", "success");
+}else{
+const {data,error}=await authClient.auth.signInWithPassword({email,password});
+if(error)throw error;
+applyAuthSession(data.session);setAuthStatus("Login realizado.", "success");
+}
+}catch(error){setAuthStatus(error.message||"Não foi possível concluir a autenticação.", "error")}
+finally{submit.disabled=false}
+};
+$("resetPassword").onclick=()=>setAuthMode("recovery");
+$("googleSignIn").onclick=async()=>{
+if(!authClient){setAuthStatus("O login ainda não está configurado.", "error");return}
+try{
+const {error}=await authClient.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});
+if(error)throw error;
+}catch(error){setAuthStatus(error.message||"Não foi possível iniciar o login com Google.", "error")}
+};
+$("googleSignOut").onclick=async()=>{
+if(!authClient)return;
+const {error}=await authClient.auth.signOut();
+if(error){setAuthStatus(error.message||"Não foi possível sair da conta.", "error");return}
+applyAuthSession(null);setAuthStatus("Você saiu da sua conta.", "success");
+};
+window.addEventListener("load",()=>setTimeout(loadSupabase,300));
+
+async function quizFingerprint(code){
+if(!window.crypto?.subtle)throw new Error("O backup na nuvem exige HTTPS ou localhost.");
+const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(code));
+return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
+}
+async function loadMyQuizzes(){
+if(!authClient)return;
+$("backupListStatus").textContent="Carregando seus backups...";
+try{
+const {data:sessionData,error:sessionError}=await authClient.auth.getSession();
+if(sessionError)throw sessionError;
+if(!sessionData.session){quizBackups=[];$("backupListStatus").textContent="Entre na sua conta para acessar seus backups.";return}
+const {data,error}=await authClient.from("quiz_backups").select("id,quiz_name,quiz_code,created_at").order("created_at",{ascending:false});
+if(error)throw error;
+quizBackups=data||[];
+$("backupListStatus").textContent=quizBackups.length?`${quizBackups.length} quiz(es) salvos na nuvem.`:"Seus quizzes criados aparecerão aqui.";
+$("backupList").innerHTML=quizBackups.map(item=>`<div class="card"><b>${esc(item.quiz_name)}</b><small>${new Date(item.created_at).toLocaleDateString("pt-BR")}</small><button class="btn g" data-backup-action="restore" data-backup-id="${esc(item.id)}">Abrir backup</button><button class="btn g" data-backup-action="copy" data-backup-id="${esc(item.id)}">Copiar código</button></div>`).join("");
+}catch(error){
+$("backupListStatus").textContent=`Não foi possível carregar os backups: ${error.message||"erro desconhecido"}`;
+}
+}
+async function saveQuizBackup(code,name){
+if(!window.APP_CONFIG?.supabaseUrl||!window.APP_CONFIG?.supabasePublishableKey)return;
+$("backupStatus").className="auth-status";
+$("backupStatus").textContent="Salvando backup na nuvem...";
+try{
+if(!authClient)throw new Error("O Supabase ainda não está conectado. Confira a configuração e tente novamente.");
+const {data:sessionData,error:sessionError}=await authClient.auth.getSession();
+if(sessionError)throw sessionError;
+const user=sessionData.session?.user;
+if(!user)throw new Error("Entre na sua conta para salvar o backup na nuvem.");
+const quizHash=await quizFingerprint(code);
+const {error}=await authClient.from("quiz_backups").upsert({
+owner_id:user.id,quiz_hash:quizHash,quiz_name:name,quiz_code:code
+},{onConflict:"owner_id,quiz_hash"});
+if(error)throw error;
+$("backupStatus").className="auth-status success";
+$("backupStatus").textContent="Backup automático salvo na sua conta.";
+await loadMyQuizzes();
+}catch(error){
+$("backupStatus").className="auth-status error";
+$("backupStatus").textContent=`Backup não salvo: ${error.message||"erro desconhecido"}`;
+}
+}
+$("backupList").onclick=async event=>{
+const button=event.target.closest("[data-backup-action]");
+if(!button)return;
+const item=quizBackups.find(backup=>backup.id===button.dataset.backupId);
+if(!item)return;
+if(button.dataset.backupAction==="copy"){
+try{await copyText(item.quiz_code);toast("Código do backup copiado")}
+catch(error){$("backupListStatus").textContent=`Não foi possível copiar o código: ${error.message}`}
 return;
 }
-google.accounts.id.initialize({client_id:clientId,callback:response=>{
-try{const profile=decodeGoogleCredential(response.credential);setGoogleUser({name:profile.name,email:profile.email,picture:profile.picture})}
-catch(e){toast("Não foi possível entrar com o Google")}
-}});
-google.accounts.id.renderButton($("googleSignIn"),{theme:"outline",size:"large",text:"signin_with",shape:"pill",locale:"pt-BR"});
-}
-$("googleSignOut").onclick=()=>{if(window.google?.accounts?.id)google.accounts.id.disableAutoSelect();localStorage.removeItem("qs_google_user");$("cn").value="";persist();$("authTitle").textContent="Entre com o Google";$("authText").textContent="Use sua conta para preencher seu nome."; $("googleSignIn").classList.remove("hidden");$("googleSignOut").classList.add("hidden")};
-try{const savedUser=JSON.parse(localStorage.getItem("qs_google_user")||"null");if(savedUser)setGoogleUser(savedUser)}catch(e){}
-window.addEventListener("load",()=>setTimeout(initGoogleLogin,500));
+try{
+initCreate();
+$("cn").value=item.quiz_name;
+persist();
+built=parse(item.quiz_code);
+$("code").value=item.quiz_code;
+$("out").classList.remove("hidden");
+renderQr(item.quiz_code);
+show("create");
+$("out").scrollIntoView({behavior:"smooth"});
+}catch(error){$("backupListStatus").textContent=`Não foi possível abrir o backup: ${error.message||"código inválido"}`}
+};
 
 /* "@" = nome do aniversariante. Ordem fixa: os códigos dependem dos índices. */
 const T=[
@@ -306,13 +479,13 @@ if(A[i]===j)delete A[i];else A[i]=j;redraw(i)};
 $("tl").onkeydown=e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();const c=e.target.closest("[data-card]");addOpt(+c.dataset.card,c)}};
 $("cn").oninput=persist;
 let built=null;
-$("gen").onclick=()=>{
+$("gen").onclick=async()=>{
 const n=$("cn").value.trim(),ks=Object.keys(A).filter(k=>A[k]<4+(E[k]||[]).length);
 if(!n)return $("cerr").textContent="Informe o seu nome.";
 if(ks.length<5)return $("cerr").textContent="Responda pelo menos 5 perguntas.";
 $("cerr").textContent="";
 built=[n,ks.map(k=>E[k]&&E[k].length?[+k,A[k],E[k]]:[+k,A[k]])];
-$("code").value="QS3:"+enc(JSON.stringify(built));$("out").classList.remove("hidden");renderQr($("code").value);$("out").scrollIntoView({behavior:"smooth"})};
+$("code").value="QS3:"+enc(JSON.stringify(built));$("out").classList.remove("hidden");renderQr($("code").value);$("out").scrollIntoView({behavior:"smooth"});await saveQuizBackup($("code").value,n)};
 async function renderQr(text){
 $("quizQr").replaceChildren();
 try{
@@ -367,6 +540,35 @@ document.querySelectorAll("#go2 .opt").forEach((el,j)=>{el.disabled=true;if(G.cu
 if(ok)G.hits++;else{b.classList.add("bad");G.miss.push([G.q[G.i].q,G.cur[i].t,G.cur.find(o=>o.ok).t])}
 setTimeout(()=>{if(++G.i>=G.q.length)end();else ask()},1000)};
 function confetti(){const e=["🎉","🎊","🎈","🎂","✨"];for(let i=0;i<30;i++){const s=document.createElement("span");s.className="cf";s.textContent=e[i%5];s.style.left=Math.random()*100+"vw";s.style.animationDelay=Math.random()*.8+"s";document.body.appendChild(s);setTimeout(()=>s.remove(),3600)}}
+async function updateSharedRanking(){
+if(!window.APP_CONFIG?.supabaseUrl||!window.APP_CONFIG?.supabasePublishableKey)return;
+$("sharedRankCard").classList.remove("hidden");
+$("sharedRankStatus").className="auth-status";
+$("sharedRankStatus").textContent="Atualizando ranking compartilhado...";
+try{
+if(!authClient)throw new Error("O Supabase não está conectado. Confira a configuração.");
+const quizHash=await quizFingerprint(G.code||"");
+const {data:sessionData,error:sessionError}=await authClient.auth.getSession();
+if(sessionError)throw sessionError;
+let submitMessage="";
+if(sessionData.session?.user){
+const {error}=await authClient.from("quiz_scores").insert({
+quiz_hash:quizHash,quiz_name:G.n,player_name:G.me.slice(0,30),score:G.p,
+correct_answers:G.hits,question_count:G.q.length,user_id:sessionData.session.user.id
+});
+if(error)submitMessage=`Pontuação não enviada: ${error.message}`;
+else submitMessage="Sua pontuação foi enviada.";
+}else submitMessage="Entre na sua conta para registrar sua pontuação no ranking.";
+const {data,error}=await authClient.rpc("get_quiz_ranking",{p_quiz_hash:quizHash});
+if(error)throw error;
+$("sharedRankList").innerHTML=(data||[]).map((entry,index)=>`<div class="rk"><b>${index+1}º</b><span>${esc(entry.player_name)}</span><span style="flex:none">${entry.score}%</span></div>`).join("")||"<p class=\"sub\">Ainda não há pontuações para este quiz.</p>";
+$("sharedRankStatus").className=`auth-status ${submitMessage.startsWith("Pontuação não")?"error":""}`;
+$("sharedRankStatus").textContent=submitMessage;
+}catch(error){
+$("sharedRankStatus").className="auth-status error";
+$("sharedRankStatus").textContent=`Ranking compartilhado indisponível: ${error.message||"erro desconhecido"}`;
+}
+}
 function end(){
 const p=Math.round(G.hits/G.q.length*100);G.p=p;
 $("rt").textContent=G.me+", quanto você conhece "+G.n+"?";$("rp").textContent=p+"%";
@@ -375,7 +577,7 @@ const key="qs2r_"+hash(G.code||"x");let r=[];try{r=JSON.parse(localStorage.getIt
 const mine={n:G.me,p,t:Date.now()};r.push(mine);r.sort((a,b)=>b.p-a.p||a.t-b.t);r=r.slice(0,20);try{localStorage.setItem(key,JSON.stringify(r))}catch(e){}
 $("rank").innerHTML=r.slice(0,10).map((x,i)=>`<div class="rk ${x.t===mine.t?"me":""}"><b>${i+1}º</b><span>${esc(x.n)}</span><span style="flex:none">${x.p}%</span></div>`).join("");
 $("mbox").innerHTML=G.miss.length?"<b>O que você errou</b>"+G.miss.map(m=>`<div class="miss">${esc(m[0])}<br><small>Você: ${esc(m[1])} · Certo: ${esc(m[2])}</small></div>`).join(""):"<b>Gabaritou! 🎉</b>";
-show("res");if(p>=70)confetti()}
+show("res");if(p>=70)confetti();updateSharedRanking()}
 $("again").onclick=begin;
 $("share").onclick=async()=>{const text=`Fiz ${G.p}% no quiz de aniversário de ${G.n}! Quanto você conhece ${G.n}?`;
 if(navigator.share){try{await navigator.share({title:"Meu resultado no Quiz de Aniversário",text});return}catch(e){if(e.name==="AbortError")return}}

@@ -11,7 +11,8 @@ Aplicativo web instalável para criar um quiz personalizado sobre o aniversarian
 - Resultado percentual, ranking local e revisão dos erros.
 - Tema claro e escuro conforme o dispositivo.
 - Instalação como PWA e funcionamento offline.
-- Login opcional com Google para preencher o nome.
+- Login opcional com Google ou e-mail/senha usando Supabase Auth.
+- Backup automático dos quizzes na conta Supabase e ranking compartilhado.
 
 ## Executar localmente
 
@@ -23,22 +24,34 @@ python -m http.server 8080
 
 Acesse `http://localhost:8080`.
 
-> O login Google e a instalação como aplicativo exigem HTTPS. Em desenvolvimento, `localhost` é considerado uma origem segura.
+> A autenticação, instalação como aplicativo e login Google exigem HTTPS. Em desenvolvimento, `localhost` é considerado uma origem segura.
 > A leitura por câmera também exige HTTPS ou `localhost` e permissão de acesso à câmera.
 
-## Configurar login com Google
+## Configurar login
 
-1. Crie um cliente OAuth de tipo **Aplicativo da Web** no Google Cloud Console.
-2. Adicione a URL do aplicativo em **Origens JavaScript autorizadas**.
-3. Informe o Client ID em [config.js](./config.js):
+1. Crie um projeto no [Supabase](https://supabase.com/).
+2. Em **Authentication → Providers**, habilite **Email**. Configure confirmação de e-mail se desejar.
+3. Para oferecer Google, habilite o provedor **Google** no Supabase e configure as credenciais OAuth do Google no painel. Cadastre a URL de callback apresentada pelo Supabase no Google Cloud Console.
+4. Em **Authentication → URL Configuration**, defina a URL do app como **Site URL** e adicione-a às **Redirect URLs** autorizadas.
+5. Copie a **Project URL** e a chave pública **Publishable key** (ou a chave pública legada `anon`) para [config.js](./config.js):
 
 ```js
 window.APP_CONFIG = {
-  googleClientId: "SEU_CLIENT_ID.apps.googleusercontent.com"
+  supabaseUrl: "https://seu-projeto.supabase.co",
+  supabasePublishableKey: "sb_publishable_sua_chave_publica"
 };
 ```
 
-Sem o Client ID, o aplicativo continua funcionando normalmente, mas o botão de login permanece indisponível.
+Nunca coloque a chave `service_role` ou outra chave secreta no app. O login permite criar conta, entrar, sair e solicitar redefinição de senha. O Supabase pode exigir confirmação do e-mail antes do primeiro login.
+
+## Backup automático e ranking compartilhado
+
+1. Configure o Supabase e faça login no aplicativo.
+2. No **SQL Editor** do Supabase, execute o conteúdo de [supabase-schema.sql](./supabase-schema.sql).
+3. Crie um quiz: o código será salvo automaticamente na conta autenticada e poderá ser reaberto em **Meus quizzes salvos**.
+4. As pontuações entram no ranking compartilhado por quiz. Para enviar pontuações, o jogador precisa estar autenticado; sem login, o ranking local continua disponível.
+
+Os backups são privados por usuário usando RLS. O ranking público mostra somente nome de exibição e pontuação; os dados de conta não são expostos. Como a pontuação é enviada pelo cliente, o ranking é recreativo e não deve ser usado para prêmios ou competição que exija verificação antifraude.
 
 ## Instalar
 
@@ -49,6 +62,7 @@ Com o aplicativo aberto por HTTPS ou `localhost`, use a opção **Instalar aplic
 - `index.html`: interface e lógica do quiz.
 - `manifest.webmanifest`: configuração da PWA.
 - `sw.js`: cache e funcionamento offline.
-- `config.js`: configuração do login Google.
+- `config.js`: URL do projeto e chave pública do Supabase Auth.
+- `supabase-schema.sql`: tabelas, índices e políticas RLS para backups e ranking.
 - `icons/`: ícones usados na instalação.
 - `vendor/`: bibliotecas locais para QR Code e leitura pela câmera.
