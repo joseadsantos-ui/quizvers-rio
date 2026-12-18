@@ -13,6 +13,7 @@ Aplicativo web instalável para criar um quiz personalizado sobre o aniversarian
 - Instalação como PWA e funcionamento offline.
 - Login opcional com Google ou e-mail/senha usando Supabase Auth.
 - Backup automático dos quizzes na conta Supabase e ranking compartilhado.
+- Terceiro botão para abrir os quizzes criados e ver o ranking completo de cada um.
 
 ## Executar localmente
 
@@ -48,7 +49,7 @@ Nunca coloque a chave `service_role` ou outra chave secreta no app. O login perm
 
 1. Configure o Supabase e faça login no aplicativo.
 2. No **SQL Editor** do Supabase, execute o conteúdo de [supabase-schema.sql](./supabase-schema.sql).
-3. Crie um quiz: o código será salvo automaticamente na conta autenticada e poderá ser reaberto em **Meus quizzes salvos**.
+3. Crie um quiz: o código será salvo automaticamente na conta autenticada e poderá ser reaberto no terceiro botão, **Meus quizzes e rankings**.
 4. As pontuações entram no ranking compartilhado por quiz. Para enviar pontuações, o jogador precisa estar autenticado; sem login, o ranking local continua disponível.
 
 Os backups são privados por usuário usando RLS. O ranking público mostra somente nome de exibição e pontuação; os dados de conta não são expostos. Como a pontuação é enviada pelo cliente, o ranking é recreativo e não deve ser usado para prêmios ou competição que exija verificação antifraude.

@@ -123,11 +123,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 </div>
 <button class="btn" data-go="create">✍️ Criar o meu quiz</button>
 <button class="btn g" data-go="enter">🎮 Jogar o quiz de um amigo</button>
-<section class="card hidden" id="backupSection">
-<b>☁️ Meus quizzes salvos</b>
-<p class="auth-status" id="backupListStatus" role="status" aria-live="polite"></p>
-<div id="backupList"></div>
-</section>
+<button class="btn g" data-go="myquizzes">📋 Meus quizzes e rankings</button>
 </section>
 
 <section id="create" class="hidden">
@@ -151,6 +147,21 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <button class="btn" id="openScanner">📷 Abrir câmera</button>
 <div id="scanner" class="scanner"></div>
 <div class="scanner-actions hidden" id="scannerActions"><button class="btn g" id="closeScanner">Fechar câmera</button></div>
+</div>
+</section>
+
+<section id="myquizzes" class="hidden">
+<button class="back" data-go="home">← Voltar</button>
+<div class="cover"><div class="em">📋</div><h1>Meus quizzes</h1><p>Abra um quiz criado por você e veja o ranking completo.</p></div>
+<div class="card">
+<b>☁️ Quizzes salvos na conta</b>
+<p class="auth-status" id="backupListStatus" role="status" aria-live="polite"></p>
+<div id="backupList"></div>
+</div>
+<div class="card hidden" id="myQuizRankingCard">
+<b id="myQuizRankingTitle">Ranking do quiz</b>
+<p class="auth-status" id="myQuizRankingStatus" role="status" aria-live="polite"></p>
+<div id="myQuizRankingList"></div>
 </div>
 </section>
 
@@ -180,7 +191,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 
 <script>
 const $=i=>document.getElementById(i);
-const SC=["home","create","enter","ready","game","res"];
+const SC=["home","create","enter","myquizzes","ready","game","res"];
 const show=id=>{SC.forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0)};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -246,16 +257,13 @@ persist();
 $("authTitle").textContent=`Olá, ${name||"pessoa"}!`;
 $("authText").textContent=user.email||"Conta conectada.";
 $("authMethods").classList.add("signed-in");
-$("backupSection").classList.remove("hidden");
 $("emailAuthForm").classList.add("hidden");
 $("authModeToggle").classList.add("hidden");
 $("resetPassword").classList.add("hidden");
 $("googleSignIn").classList.add("hidden");
 $("googleSignOut").classList.remove("hidden");
 }else{
-$("backupSection").classList.add("hidden");
 $("backupList").replaceChildren();
-$("backupListStatus").textContent="";
 $("authTitle").textContent="Entre na sua conta";
 $("authText").textContent="Entre ou crie uma conta para preencher seu nome.";
 $("emailAuthForm").classList.remove("hidden");
@@ -327,6 +335,7 @@ if(!authClient)return;
 const {error}=await authClient.auth.signOut();
 if(error){setAuthStatus(error.message||"Não foi possível sair da conta.", "error");return}
 applyAuthSession(null);setAuthStatus("Você saiu da sua conta.", "success");
+$("backupListStatus").textContent="Entre na sua conta para acessar seus backups.";
 };
 window.addEventListener("load",()=>setTimeout(loadSupabase,300));
 
@@ -336,8 +345,11 @@ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(code)
 return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
 }
 async function loadMyQuizzes(){
-if(!authClient)return;
 $("backupListStatus").textContent="Carregando seus backups...";
+if(!authClient){
+$("backupListStatus").textContent="O login ainda está conectando. Aguarde alguns segundos e tente novamente.";
+return;
+}
 try{
 const {data:sessionData,error:sessionError}=await authClient.auth.getSession();
 if(sessionError)throw sessionError;
@@ -346,7 +358,7 @@ const {data,error}=await authClient.from("quiz_backups").select("id,quiz_name,qu
 if(error)throw error;
 quizBackups=data||[];
 $("backupListStatus").textContent=quizBackups.length?`${quizBackups.length} quiz(es) salvos na nuvem.`:"Seus quizzes criados aparecerão aqui.";
-$("backupList").innerHTML=quizBackups.map(item=>`<div class="card"><b>${esc(item.quiz_name)}</b><small>${new Date(item.created_at).toLocaleDateString("pt-BR")}</small><button class="btn g" data-backup-action="restore" data-backup-id="${esc(item.id)}">Abrir backup</button><button class="btn g" data-backup-action="copy" data-backup-id="${esc(item.id)}">Copiar código</button></div>`).join("");
+$("backupList").innerHTML=quizBackups.map(item=>`<div class="card"><b>${esc(item.quiz_name)}</b><small>${new Date(item.created_at).toLocaleDateString("pt-BR")}</small><button class="btn g" data-backup-action="ranking" data-backup-id="${esc(item.id)}">Ver ranking</button><button class="btn g" data-backup-action="restore" data-backup-id="${esc(item.id)}">Abrir backup</button><button class="btn g" data-backup-action="copy" data-backup-id="${esc(item.id)}">Copiar código</button></div>`).join("");
 }catch(error){
 $("backupListStatus").textContent=`Não foi possível carregar os backups: ${error.message||"erro desconhecido"}`;
 }
@@ -384,6 +396,10 @@ try{await copyText(item.quiz_code);toast("Código do backup copiado")}
 catch(error){$("backupListStatus").textContent=`Não foi possível copiar o código: ${error.message}`}
 return;
 }
+if(button.dataset.backupAction==="ranking"){
+await loadQuizRanking(item);
+return;
+}
 try{
 initCreate();
 $("cn").value=item.quiz_name;
@@ -396,6 +412,27 @@ show("create");
 $("out").scrollIntoView({behavior:"smooth"});
 }catch(error){$("backupListStatus").textContent=`Não foi possível abrir o backup: ${error.message||"código inválido"}`}
 };
+
+async function loadQuizRanking(item){
+$("myQuizRankingCard").classList.remove("hidden");
+$("myQuizRankingTitle").textContent=`Ranking — ${item.quiz_name}`;
+$("myQuizRankingStatus").className="auth-status";
+$("myQuizRankingStatus").textContent="Carregando ranking...";
+$("myQuizRankingList").replaceChildren();
+try{
+if(!authClient)throw new Error("O Supabase ainda não está conectado.");
+const quizHash=await quizFingerprint(item.quiz_code);
+const {data,error}=await authClient.rpc("get_quiz_ranking",{p_quiz_hash:quizHash});
+if(error)throw error;
+const entries=data||[];
+$("myQuizRankingStatus").textContent=entries.length?`${entries.length} pessoa(s) responderam este quiz.`:"Ainda não há respostas para este quiz.";
+$("myQuizRankingList").innerHTML=entries.map((entry,index)=>`<div class="rk"><b>${index+1}º</b><span>${esc(entry.player_name)}</span><span style="flex:none">${entry.score}% · ${entry.correct_answers}/${entry.question_count}</span></div>`).join("");
+$("myQuizRankingCard").scrollIntoView({behavior:"smooth"});
+}catch(error){
+$("myQuizRankingStatus").className="auth-status error";
+$("myQuizRankingStatus").textContent=`Não foi possível carregar o ranking: ${error.message||"erro desconhecido"}`;
+}
+}
 
 /* "@" = nome do aniversariante. Ordem fixa: os códigos dependem dos índices. */
 const T=[
@@ -454,7 +491,7 @@ const GH={0:"🙋 Sobre você",24:"🎂 Aniversário e festa",36:"😜 Curiosida
 const asSelf=q=>q.replace(/ (de|do|da|dos) @/,"").replace(/@/g,"você");
 const asName=(q,n)=>q.replace(/@/g,n);
 
-document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;if(b.dataset.go==="create")initCreate();if(b.dataset.go!== "enter"&&scanner)stopScanner();show(b.dataset.go)});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;if(b.dataset.go==="create")initCreate();if(b.dataset.go==="myquizzes")loadMyQuizzes();if(b.dataset.go!== "enter"&&scanner)stopScanner();show(b.dataset.go)});
 
 /* Criar */
 let A={},E={};

@@ -62,8 +62,7 @@ as $$
   select s.player_name, s.score, s.correct_answers, s.question_count, s.created_at
   from public.quiz_scores as s
   where s.quiz_hash = p_quiz_hash
-  order by s.score desc, s.created_at asc
-  limit 10;
+  order by s.score desc, s.created_at asc;
 $$;
 
 revoke all on function public.get_quiz_ranking(text) from public;

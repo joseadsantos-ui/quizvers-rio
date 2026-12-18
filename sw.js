@@ -1,4 +1,4 @@
-const CACHE = "quiz-aniversario-v3";
+const CACHE = "quiz-aniversario-v4";
 const ASSETS = ["./", "./index.html", "./config.js", "./manifest.webmanifest", "./icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./vendor/qrcode.min.js", "./vendor/html5-qrcode.min.js"];
 
 self.addEventListener("install", event => {
